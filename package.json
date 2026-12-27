@@ -43,6 +43,14 @@
         "command": "codesense.showProjectMap",
         "title": "CodeSense: Show Project Map",
         "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "codesense.setApiKey",
+        "title": "CodeSense: Set AI API Key"
+      },
+      {
+        "command": "codesense.clearApiKey",
+        "title": "CodeSense: Clear AI API Key"
       }
     ],
     "menus": {
@@ -88,7 +96,8 @@
         "codesense.llm.baseUrl": {
           "type": "string",
           "default": "http://localhost:11434/v1",
-          "description": "OpenAI-compatible endpoint. Default points at a local Ollama server."
+          "description": "OpenAI-compatible endpoint. Default points at a local Ollama server. Can only be set in user settings, so a project cannot redirect your code or key.",
+          "scope": "machine"
         },
         "codesense.llm.model": {
           "type": "string",
@@ -98,7 +107,9 @@
         "codesense.llm.apiKey": {
           "type": "string",
           "default": "",
-          "description": "API key (leave empty for Ollama)."
+          "scope": "machine",
+          "description": "No longer used. Run \"CodeSense: Set AI API Key\" instead.",
+          "deprecationMessage": "Run \"CodeSense: Set AI API Key\" instead. A key set here is moved to secret storage."
         }
       }
     }
@@ -111,7 +122,7 @@
     "package": "vsce package"
   },
   "dependencies": {
-    "typescript": "^5.4.0"
+    "typescript": "^6.0.3"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
@@ -133,5 +144,10 @@
     "ast",
     "visualization",
     "ollama"
-  ]
+  ],
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "^11.0.28"
+    }
+  }
 }

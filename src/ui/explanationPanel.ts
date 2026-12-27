@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { escape, mdToHtml } from './markdown';
 
 /**
  * A single reusable side panel that shows explanations.
@@ -27,46 +28,6 @@ export class ExplanationPanel {
   static loading(title: string): void {
     ExplanationPanel.show(title, '_Analyzing…_');
   }
-}
-
-function escape(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-/** Tiny markdown subset: headings, bullets, `code`, **bold**, _italic_, ``` blocks. */
-function mdToHtml(md: string): string {
-  const out: string[] = [];
-  let inCode = false;
-  let inList = false;
-  for (const raw of md.split('\n')) {
-    if (raw.trim().startsWith('```')) {
-      if (inList) { out.push('</ul>'); inList = false; }
-      out.push(inCode ? '</code></pre>' : '<pre><code>');
-      inCode = !inCode;
-      continue;
-    }
-    if (inCode) { out.push(escape(raw)); continue; }
-
-    let line = escape(raw)
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/(^|\s)_([^_]+)_/g, '$1<em>$2</em>');
-
-    const bullet = /^\s*[-*]\s+(.*)/.exec(line);
-    if (bullet) {
-      if (!inList) { out.push('<ul>'); inList = true; }
-      out.push(`<li>${bullet[1]}</li>`);
-      continue;
-    }
-    if (inList) { out.push('</ul>'); inList = false; }
-
-    const h = /^(#{1,3})\s+(.*)/.exec(line);
-    if (h) { out.push(`<h${h[1].length + 1}>${h[2]}</h${h[1].length + 1}>`); continue; }
-    out.push(line.trim() ? `<p>${line}</p>` : '');
-  }
-  if (inList) { out.push('</ul>'); }
-  if (inCode) { out.push('</code></pre>'); }
-  return out.join('\n');
 }
 
 function render(title: string, md: string): string {

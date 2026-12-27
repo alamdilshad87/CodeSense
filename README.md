@@ -36,7 +36,7 @@ Select some code to see what it declares, what it calls, and which imports it re
 | **CodeSense: Explain This File** | Right-click in the editor or on a file in the Explorer |
 | **CodeSense: Explain Selection** | Select code, then right-click |
 
-Supports **TypeScript and JavaScript** (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`).
+Supports **TypeScript and JavaScript** (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts`).
 
 ## AI Explanations (optional)
 
@@ -45,9 +45,10 @@ CodeSense works fully offline by default. To add AI explanations, enable them in
 | Setting | Default | Description |
 |---|---|---|
 | `codesense.llm.enabled` | `false` | Turn on AI explanations |
-| `codesense.llm.baseUrl` | `http://localhost:11434/v1` | OpenAI-compatible endpoint |
+| `codesense.llm.baseUrl` | `http://localhost:11434/v1` | OpenAI-compatible endpoint (user settings only) |
 | `codesense.llm.model` | `llama3.1` | Model name |
-| `codesense.llm.apiKey` | `""` | API key (leave empty for Ollama) |
+
+If your endpoint needs an API key, run **CodeSense: Set AI API Key** from the Command Palette. The key is kept in VS Code's secret storage, not in your settings. Ollama needs no key.
 
 ## Feedback
 

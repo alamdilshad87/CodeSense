@@ -26,7 +26,7 @@ export interface FileAnalysis {
 /** Parse source text into a TypeScript AST. Works for .ts, .tsx, .js, .jsx. */
 export function parse(fileName: string, text: string): ts.SourceFile {
   const kind = fileName.endsWith('x') ? ts.ScriptKind.TSX
-    : fileName.endsWith('.js') ? ts.ScriptKind.JS
+    : /\.(m|c)?js$/.test(fileName) ? ts.ScriptKind.JS
     : ts.ScriptKind.TS;
   return ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, kind);
 }
@@ -75,6 +75,16 @@ export function analyzeFile(fileName: string, text: string): FileAnalysis {
         ? stmt.exportClause.elements.map(e => e.name.text)
         : ['*'];
       imports.push({ from, names, isRelative: from.startsWith('.') });
+      continue;
+    }
+
+    // --- import x = require('./x') ----------------------------------------
+    if (ts.isImportEqualsDeclaration(stmt)) {
+      const ref = stmt.moduleReference;
+      if (ts.isExternalModuleReference(ref) && ts.isStringLiteral(ref.expression)) {
+        const from = ref.expression.text;
+        imports.push({ from, names: [stmt.name.text], isRelative: from.startsWith('.') });
+      }
       continue;
     }
 

@@ -2,10 +2,11 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { analyzeFile, FileAnalysis } from '../analysis/fileAnalyzer';
 import { ProjectIndex } from '../analysis/projectIndex';
+import { ApiKeyStore } from '../llm/apiKey';
 import { explainWithLlm, readLlmConfig } from '../llm/provider';
 import { ExplanationPanel } from '../ui/explanationPanel';
 
-export async function explainFile(index: ProjectIndex, uri?: vscode.Uri): Promise<void> {
+export async function explainFile(index: ProjectIndex, keys: ApiKeyStore, uri?: vscode.Uri): Promise<void> {
   // Invoked from the Explorer context menu (uri given) or from the editor (active file).
   const doc = uri
     ? await vscode.workspace.openTextDocument(uri)
@@ -26,7 +27,7 @@ export async function explainFile(index: ProjectIndex, uri?: vscode.Uri): Promis
   const importers = index.importersOf(doc.fileName).map(f => vscode.workspace.asRelativePath(f));
   const staticReport = buildStaticReport(analysis, importers);
 
-  const cfg = readLlmConfig();
+  const cfg = await readLlmConfig(keys);
   if (!cfg.enabled) {
     ExplanationPanel.show(name, staticReport +
       '\n\n_Tip: enable `codesense.llm.enabled` in settings for a plain-English summary._');
