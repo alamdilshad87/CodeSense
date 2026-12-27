@@ -45,3 +45,11 @@ test('symbolsInRange reports declarations and calls inside the selection', () =>
   assert.deepEqual(r.declared, ['inside']);
   assert.deepEqual(r.called.sort(), ['fetchData', 'this.log.info']);
 });
+
+test('collects TypeScript import-equals and parses .mjs as JavaScript', () => {
+  const a = analyzeFile('a.ts', `import cfg = require('./config');`);
+  assert.deepEqual(a.imports, [{ from: './config', names: ['cfg'], isRelative: true }]);
+  // Valid JSX-in-JS only parses when the file is treated as JavaScript.
+  const b = analyzeFile('b.mjs', `export const v = <p>{require('./c')}</p>;`);
+  assert.deepEqual(b.imports.map(i => i.from), ['./c']);
+});

@@ -1,4 +1,8 @@
 import * as vscode from 'vscode';
+import { ApiKeyStore } from './apiKey';
+
+/** Generous, because local models can be slow. */
+const TIMEOUT_MS = 4 * 60_000;
 
 export interface LlmConfig {
   enabled: boolean;
@@ -7,13 +11,14 @@ export interface LlmConfig {
   apiKey: string;
 }
 
-export function readLlmConfig(): LlmConfig {
+export async function readLlmConfig(keys: ApiKeyStore): Promise<LlmConfig> {
   const c = vscode.workspace.getConfiguration('codesense.llm');
+  const enabled = c.get<boolean>('enabled', false);
   return {
-    enabled: c.get<boolean>('enabled', false),
+    enabled,
     baseUrl: c.get<string>('baseUrl', 'http://localhost:11434/v1'),
     model: c.get<string>('model', 'llama3.1'),
-    apiKey: c.get<string>('apiKey', ''),
+    apiKey: enabled ? await keys.get() : '',
   };
 }
 
@@ -26,7 +31,7 @@ Do not rewrite or improve the code unless asked. If something is ambiguous, say 
  * One small function = easy to swap providers later.
  */
 export async function explainWithLlm(cfg: LlmConfig, userPrompt: string): Promise<string> {
-  const res = await fetch(`${cfg.baseUrl.replace(/\/$/, '')}/chat/completions`, {
+  const res = await request(`${cfg.baseUrl.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -47,4 +52,16 @@ export async function explainWithLlm(cfg: LlmConfig, userPrompt: string): Promis
   }
   const data = await res.json() as { choices?: { message?: { content?: string } }[] };
   return data.choices?.[0]?.message?.content ?? '(empty response)';
+}
+
+/** fetch with a time limit and errors that say what to do. */
+async function request(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch (err) {
+    if ((err as Error).name === 'TimeoutError') {
+      throw new Error(`No answer from ${url} within ${TIMEOUT_MS / 60_000} minutes.`);
+    }
+    throw new Error(`Could not reach ${url}. Is the server running, and is codesense.llm.baseUrl right?`);
+  }
 }

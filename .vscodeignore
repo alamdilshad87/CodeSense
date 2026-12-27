@@ -1,4 +1,5 @@
 .vscode/**
+.gitignore
 src/**
 out/test/**
 **/*.map
@@ -6,3 +7,10 @@ tsconfig.json
 docs/**
 node_modules/@types/**
 CONTRIBUTING.md
+
+# Only TypeScript's parser is used at runtime, not tsc, tsserver or the lib typings.
+node_modules/typescript/**
+!node_modules/typescript/package.json
+!node_modules/typescript/LICENSE.txt
+!node_modules/typescript/ThirdPartyNoticeText.txt
+!node_modules/typescript/lib/typescript.js

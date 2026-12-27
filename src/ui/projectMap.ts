@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { cycleEdges, edgeKey, entryPoints, findCycles, hubs, inDegrees, orphans } from '../analysis/graph';
@@ -15,7 +16,7 @@ export interface MapPayload {
   fileCount: number;
 }
 
-const isTest = (f: string) => /\.(test|spec)\.[jt]sx?$/.test(f) || /[\\/](__tests__|test|tests)[\\/]/.test(f);
+const isTest = (f: string) => /\.(test|spec)\.(m|c)?[jt]sx?$/.test(f) || /[\\/](__tests__|test|tests)[\\/]/.test(f);
 
 export function buildPayload(index: ProjectIndex): MapPayload {
   const adj = index.adjacency;
@@ -60,6 +61,7 @@ export class ProjectMapPanel {
   private static current: ProjectMapPanel | undefined;
   private readonly panel: vscode.WebviewPanel;
   private ready = false;
+  private disposed = false;
 
   static async show(context: vscode.ExtensionContext, index: ProjectIndex): Promise<void> {
     if (ProjectMapPanel.current) {
@@ -69,18 +71,21 @@ export class ProjectMapPanel {
     ProjectMapPanel.current = new ProjectMapPanel(context, index);
   }
 
-  /** Called after saves so an open map stays in sync. */
+  /** Called after file changes so an open map stays in sync. */
   static refresh(): void {
-    ProjectMapPanel.current?.send();
+    void ProjectMapPanel.current?.send();
   }
 
   private constructor(private readonly context: vscode.ExtensionContext, private readonly index: ProjectIndex) {
     const media = vscode.Uri.joinPath(context.extensionUri, 'media');
     this.panel = vscode.window.createWebviewPanel('codesense.projectMap', 'CodeSense: Project Map',
       vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] });
-    this.panel.iconPath = new vscode.ThemeIcon('type-hierarchy');
+    this.panel.iconPath = vscode.Uri.joinPath(media, 'icon.png');
     this.panel.webview.html = this.html(media);
-    this.panel.onDidDispose(() => { ProjectMapPanel.current = undefined; });
+    this.panel.onDidDispose(() => {
+      this.disposed = true;
+      ProjectMapPanel.current = undefined;
+    });
 
     this.panel.webview.onDidReceiveMessage(async msg => {
       switch (msg?.type) {
@@ -90,7 +95,11 @@ export class ProjectMapPanel {
           break;
         case 'open':
           if (typeof msg.id === 'string') {
-            await vscode.window.showTextDocument(vscode.Uri.file(msg.id), { viewColumn: vscode.ViewColumn.Beside });
+            try {
+              await vscode.window.showTextDocument(vscode.Uri.file(msg.id), { viewColumn: vscode.ViewColumn.Beside });
+            } catch {
+              vscode.window.showWarningMessage(`CodeSense: could not open ${path.basename(msg.id)}. Try Rescan.`);
+            }
           }
           break;
         case 'rescan':
@@ -107,12 +116,13 @@ export class ProjectMapPanel {
       { location: vscode.ProgressLocation.Window, title: 'CodeSense: indexing project…' },
       () => this.index.ensureBuilt(),
     );
+    if (this.disposed) { return; } // closed while indexing
     await this.panel.webview.postMessage({ type: 'graph', payload: buildPayload(this.index) });
   }
 
   private html(media: vscode.Uri): string {
     const w = this.panel.webview;
-    const nonce = [...Array(32)].map(() => Math.random().toString(36)[2]).join('');
+    const nonce = randomBytes(16).toString('hex');
     const script = w.asWebviewUri(vscode.Uri.joinPath(media, 'projectMap.js'));
     const style = w.asWebviewUri(vscode.Uri.joinPath(media, 'projectMap.css'));
     return `<!DOCTYPE html>
