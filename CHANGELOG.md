@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 - Security: the AI API key now lives in VS Code's secret storage. A key in your user settings is moved there automatically
 - Security: `codesense.llm.baseUrl` can only be set in user settings, so a project can't redirect your code or key
 - Fixed folder imports (`./utils` → `utils/index.ts`) missing from the Project Map on Windows
